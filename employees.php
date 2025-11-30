@@ -1,5 +1,5 @@
 <?php
-// PHẦN 1: TOÀN BỘ LOGIC XỬ LÝ (ĐƯỢC ĐƯA LÊN ĐẦU)
+// PHẦN 1: TOÀN BỘ LOGIC XỬ LÝ
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -33,7 +33,7 @@ if(isset($_POST['add'])) {
     exit;
 }
 
-// Xóa nhân viên an toàn
+// Xóa nhân viên
 if(isset($_GET['delete'])) {
     $employee_id = $_GET['delete'];
 
@@ -42,12 +42,12 @@ if(isset($_GET['delete'])) {
     $pdo->prepare("DELETE FROM payrolls WHERE employee_id=?")->execute([$employee_id]);
     $pdo->prepare("DELETE FROM contracts WHERE employee_id=?")->execute([$employee_id]);
     $pdo->prepare("DELETE FROM hr_actions WHERE employee_id=?")->execute([$employee_id]); 
-    $pdo->prepare("DELETE FROM reports WHERE employee_id=?")->execute([$employee_id]); // Thêm xóa reports
-    $pdo->prepare("DELETE FROM leaves WHERE employee_id=?")->execute([$employee_id]); // Thêm xóa leaves
+    $pdo->prepare("DELETE FROM reports WHERE employee_id=?")->execute([$employee_id]);
+    $pdo->prepare("DELETE FROM leaves WHERE employee_id=?")->execute([$employee_id]);
     
-    // Cuối cùng, xóa người dùng và nhân viên
-    $pdo->prepare("DELETE FROM users WHERE employee_id=?")->execute([$employee_id]); // Xóa user liên kết
-    $pdo->prepare("DELETE FROM employees WHERE id=?")->execute([$employee_id]); // Xóa nhân viên
+    // Xóa user và nhân viên
+    $pdo->prepare("DELETE FROM users WHERE employee_id=?")->execute([$employee_id]);
+    $pdo->prepare("DELETE FROM employees WHERE id=?")->execute([$employee_id]);
 
     header("Location: employees.php?msg=deleted");
     exit;
@@ -72,10 +72,10 @@ if(isset($_POST['edit'])) {
     exit;
 }
 
-// PHẦN 2: HIỂN THỊ HTML (SAU KHI LOGIC ĐÃ CHẠY XONG)
+// PHẦN 2: HIỂN THỊ HTML
 include "inc/header.php"; 
 
-// Lấy danh sách nhân viên, phòng ban, chức vụ
+// Lấy danh sách
 $employees = $pdo->query("SELECT e.*, d.name as department_name, p.title as position_title 
     FROM employees e 
     LEFT JOIN departments d ON e.department_id=d.id
@@ -114,11 +114,10 @@ $positions = $pdo->query("SELECT * FROM positions ORDER BY title")->fetchAll(PDO
                         <th>Email</th>
                         <th>Điện thoại</th>
                         <th>Ngày vào</th>
-                        <th>Hành động</th>
+                        <th style="width: 160px;">Hành động</th>
                     </tr>
                 </thead>
                 <tbody>
-
                     <?php foreach($employees as $e) { ?>
                     <tr>
                         <td class="text-center"><?= $e['id'] ?></td>
@@ -130,6 +129,24 @@ $positions = $pdo->query("SELECT * FROM positions ORDER BY title")->fetchAll(PDO
                         <td><?= htmlspecialchars($e['phone']) ?></td>
                         <td class="text-center"><?= $e['join_date'] ?></td>
                         <td class="text-center">
+
+                            <?php
+                                // Rút gọn tiêu đề để tránh lỗi tràn bộ nhớ QR
+                                $qrInfo = "Tên:" . $e['full_name'] . "\n";
+                                $qrInfo .= "Mã:" . $e['employee_code'] . "\n";
+                                $qrInfo .= "NS:" . date('d/m/Y', strtotime($e['dob'])) . "\n";
+                                $qrInfo .= "GT:" . ($e['gender'] == 'M' ? 'Nam' : 'Nu') . "\n";
+                                $qrInfo .= "PB:" . $e['department_name'] . "\n";
+                                $qrInfo .= "CV:" . $e['position_title'] . "\n";
+                                $qrInfo .= "SĐT:" . $e['phone'] . "\n";
+                                $qrInfo .= "Email:" . $e['email'];
+                            ?>
+                            <button class="btn btn-info btn-sm text-white"
+                                onclick="showQR('<?= htmlspecialchars($e['full_name']) ?>', `<?= $qrInfo ?>`)"
+                                title="Xem QR Code">
+                                <i class="bi bi-qr-code"></i>
+                            </button>
+
                             <a href="#" class="btn btn-warning btn-sm" data-bs-toggle="modal"
                                 data-bs-target="#editModal<?= $e['id'] ?>" title="Sửa">
                                 <i class="bi bi-pencil"></i>
@@ -140,7 +157,6 @@ $positions = $pdo->query("SELECT * FROM positions ORDER BY title")->fetchAll(PDO
                             </a>
                         </td>
                     </tr>
-
                     <?php } ?>
                 </tbody>
             </table>
@@ -152,7 +168,7 @@ $positions = $pdo->query("SELECT * FROM positions ORDER BY title")->fetchAll(PDO
     <div class="modal-dialog modal-lg">
         <div class="modal-content glass">
             <form method="POST">
-                <div class="modal-header">
+                <div class="modal-header bg-success text-white">
                     <h5 class="modal-title">Thêm nhân viên</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
@@ -193,7 +209,7 @@ $positions = $pdo->query("SELECT * FROM positions ORDER BY title")->fetchAll(PDO
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="submit" name="add" class="btn btn-primary">Thêm</button>
+                    <button type="submit" name="add" class="btn btn-success">Thêm</button>
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
                 </div>
             </form>
@@ -206,7 +222,7 @@ $positions = $pdo->query("SELECT * FROM positions ORDER BY title")->fetchAll(PDO
     <div class="modal-dialog modal-lg">
         <div class="modal-content glass">
             <form method="POST">
-                <div class="modal-header">
+                <div class="modal-header bg-warning text-white">
                     <h5 class="modal-title">Sửa nhân viên</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
@@ -219,20 +235,16 @@ $positions = $pdo->query("SELECT * FROM positions ORDER BY title")->fetchAll(PDO
                                 value="<?= $e['dob'] ?>" required></div>
                         <div class="col-md-3"><label>Giới tính</label>
                             <select name="gender" class="form-control" required>
-                                <option value="M" <?= $e['gender']=='M'?'selected':'' ?>>Nam
-                                </option>
+                                <option value="M" <?= $e['gender']=='M'?'selected':'' ?>>Nam</option>
                                 <option value="F" <?= $e['gender']=='F'?'selected':'' ?>>Nữ</option>
                             </select>
                         </div>
                         <div class="col-md-6"><label>Địa chỉ</label><input name="address" class="form-control"
-                                value="<?= htmlspecialchars($e['address']) ?>">
-                        </div>
+                                value="<?= htmlspecialchars($e['address']) ?>"></div>
                         <div class="col-md-3"><label>Điện thoại</label><input name="phone" class="form-control"
-                                value="<?= htmlspecialchars($e['phone']) ?>">
-                        </div>
+                                value="<?= htmlspecialchars($e['phone']) ?>"></div>
                         <div class="col-md-3"><label>Email</label><input type="email" name="email" class="form-control"
-                                value="<?= htmlspecialchars($e['email']) ?>">
-                        </div>
+                                value="<?= htmlspecialchars($e['email']) ?>"></div>
                         <div class="col-md-3"><label>Ngày vào làm</label><input type="date" name="join_date"
                                 class="form-control" value="<?= $e['join_date'] ?>"></div>
                         <div class="col-md-3"><label>Phòng ban</label>
@@ -263,11 +275,33 @@ $positions = $pdo->query("SELECT * FROM positions ORDER BY title")->fetchAll(PDO
 </div>
 <?php } ?>
 
+<div class="modal fade" id="qrModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="bi bi-qr-code-scan"></i> Mã QR Nhân Viên</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <h4 id="qrEmployeeName" class="fw-bold text-primary mb-3"></h4>
+
+                <div id="qrcode" class="d-flex justify-content-center mb-3 p-3 bg-white border rounded"
+                    style="display: inline-block;"></div>
+
+                <p class="text-muted small fst-italic">Quét mã để xem thông tin chi tiết.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 <link href="https://cdn.datatables.net/1.13.4/css/dataTables.bootstrap5.min.css" rel="stylesheet">
 <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.4/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.4/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
 <script>
 $(document).ready(function() {
@@ -277,9 +311,37 @@ $(document).ready(function() {
         },
         order: [
             [0, 'desc']
-        ] // Sắp xếp theo ID (cột 0) giảm dần
+        ]
     });
 });
+
+// Hàm hiển thị QR Code (Đã fix lỗi Overflow)
+function showQR(name, info) {
+    // 1. Đặt tên
+    document.getElementById('qrEmployeeName').innerText = name;
+
+    // 2. Xóa mã cũ
+    const qrContainer = document.getElementById('qrcode');
+    qrContainer.innerHTML = "";
+
+    // 3. Tạo mã QR mới
+    try {
+        new QRCode(qrContainer, {
+            text: info,
+            width: 250,
+            height: 250,
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.L // Dùng mức L để chứa nhiều dữ liệu hơn
+        });
+
+        // 4. Bật Modal
+        const myModal = new bootstrap.Modal(document.getElementById('qrModal'));
+        myModal.show();
+    } catch (e) {
+        alert("Dữ liệu quá dài, không thể tạo QR. Hãy rút ngắn thông tin.");
+    }
+}
 </script>
 
 <?php include "inc/footer.php"; ?>
